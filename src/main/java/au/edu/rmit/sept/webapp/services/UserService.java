@@ -445,30 +445,7 @@ public class UserService {
             }
         }
         
-        // Handle foreign key constraints manually before deleting the user
-        // Since we don't have all entity repositories, we'll use native SQL queries
-        // to handle the RESTRICT constraints
-        
-        // Delete events created by this user (this will cascade to RSVPs, feedback, etc.)
-        eventRepository.deleteByCreatedBy(userId);
-        
-        // Delete clubs created by this user using native query
-        entityManager.createNativeQuery("DELETE FROM clubs WHERE created_by = ?")
-                    .setParameter(1, userId)
-                    .executeUpdate();
-        
-        // Delete audit logs where this user was the admin using native query
-        entityManager.createNativeQuery("DELETE FROM audit_log WHERE admin_id = ?")
-                    .setParameter(1, userId)
-                    .executeUpdate();
-        
-        // Delete payments made by this user using native query
-        entityManager.createNativeQuery("DELETE FROM payments WHERE user_id = ?")
-                    .setParameter(1, userId)
-                    .executeUpdate();
-        
-        // Other entities with CASCADE will be handled automatically by the database
-        // Delete the user
+        // Delete the user (cascading will handle related events automatically)
         userRepository.delete(user);
     }
 }

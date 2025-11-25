@@ -11,11 +11,10 @@ class WebappApplicationTests {
 	@Test
 	void contextLoads() {
 	}
+  
 	@Test
 	void basicPassTest() {
 		assertTrue(true, "Basic sanity check should pass");
 	}
-  
-
 
 }

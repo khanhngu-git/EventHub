@@ -158,7 +158,6 @@ public class EventService {
                 .sorted((e1, e2) -> e1.getEventDate().compareTo(e2.getEventDate()))
                 .collect(java.util.stream.Collectors.toList());
     }
-
     // Search events
     public List<Event> searchEvents(String searchTerm) {
         return eventRepository.searchEvents(EventStatus.published, searchTerm);
@@ -201,7 +200,6 @@ public class EventService {
     // Delete event (only if no RSVPs and organizer owns it) - for organizers only
     public void deleteEvent(Long eventId, Long organiserId) {
         Event event = getEventById(eventId);
-
         if (!event.getCreatedBy().equals(organiserId)) {
             throw new RuntimeException("You can only delete your own events");
         }
@@ -263,19 +261,6 @@ public class EventService {
             throw new RuntimeException("Cannot cancel a completed event");
         }
 
-        // Cancel the event - use direct SQL update to bypass validation
-        try {
-            eventRepository.updateEventStatus(eventId, EventStatus.cancelled);
-            // Reload the event to return updated entity
-            return eventRepository.findById(eventId)
-                    .orElseThrow(() -> new RuntimeException("Event not found after update"));
-        } catch (Exception e) {
-            // Log the actual error for debugging
-            System.err.println("Error cancelling event " + eventId + ": " + e.getMessage());
-            throw new RuntimeException("Failed to cancel event: " + e.getMessage());
-        }
-    }
-
     // Uncancel event for admin (restore cancelled event to active status)
     @Transactional
     public Event uncancelEventByAdmin(Long eventId) {
@@ -285,23 +270,6 @@ public class EventService {
         // Check if event is actually cancelled
         if (event.getStatus() != EventStatus.cancelled) {
             throw new RuntimeException("Only cancelled events can be uncancelled");
-        }
-
-        // Restore to published status - use direct SQL update to bypass validation
-        try {
-            eventRepository.updateEventStatus(eventId, EventStatus.published);
-
-            // Reload the event to get updated entity
-            Event updatedEvent = eventRepository.findById(eventId)
-                    .orElseThrow(() -> new RuntimeException("Event not found after update"));
-
-            // Generate QR code data if it doesn't exist
-            generateQrCodeData(updatedEvent);
-
-            return updatedEvent;
-        } catch (Exception e) {
-            System.err.println("Error uncancelling event " + eventId + ": " + e.getMessage());
-            throw new RuntimeException("Failed to uncancel event: " + e.getMessage());
         }
     }
 
